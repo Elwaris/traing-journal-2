@@ -1,0 +1,80 @@
+# ─────────────────────────────────────────────────────────────────
+# codemagic.yaml  —  ICT Trade Journal
+# Place this file in the ROOT of your GitHub repository
+# (same level as pubspec.yaml, NOT inside the lib folder)
+# ─────────────────────────────────────────────────────────────────
+
+workflows:
+
+  # ── DEBUG APK  (free, no signing needed, for testing on your phone)
+  android-debug:
+    name: Android Debug APK
+    max_build_duration: 30       # minutes — cancel if it runs over
+
+    environment:
+      flutter: stable             # always use latest stable Flutter
+      java: 17                    # required for modern Android Gradle
+
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+
+      - name: Analyse code
+        script: flutter analyze --no-fatal-infos
+
+      - name: Build debug APK
+        script: |
+          flutter build apk \
+            --debug \
+            --split-per-abi
+
+    artifacts:
+      # Grab all APKs produced (one per CPU arch)
+      - build/app/outputs/flutter-apk/*.apk
+
+    publishing:
+      email:
+        recipients:
+          - YOUR_EMAIL@gmail.com    # ← replace with your email
+        notify:
+          success: true
+          failure: true
+
+
+  # ── RELEASE APK  (optimised, signed, ready to install or publish)
+  android-release:
+    name: Android Release APK
+    max_build_duration: 45
+
+    environment:
+      flutter: stable
+      java: 17
+      android_signing:
+        - ict_journal_keystore     # ← name of the keystore you upload
+                                   #   in Codemagic → Code signing → Android
+
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+
+      - name: Analyse code
+        script: flutter analyze --no-fatal-infos
+
+      - name: Build release APK (split by architecture)
+        script: |
+          flutter build apk \
+            --release \
+            --split-per-abi \
+            --build-number=$(($(date +%s)))    # auto-increment build number
+
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/flutter-apk/*.aab    # also grab App Bundle if present
+
+    publishing:
+      email:
+        recipients:
+          - YOUR_EMAIL@gmail.com    # ← replace with your email
+        notify:
+          success: true
+          failure: true
